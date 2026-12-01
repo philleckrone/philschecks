@@ -11,7 +11,7 @@ namespace PhilsChecks
     public sealed class Strings
     {
         /// <summary>The tool's version: shown in the window title and reported to Paratext.</summary>
-        public const string ToolVersion = "1.9";
+        public const string ToolVersion = "1.10";
 
         public Lang Language;
         public string MenuText;
