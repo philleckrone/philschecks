@@ -88,22 +88,23 @@ namespace PhilsChecks
         {
             if (host == null) host = pluginHost;
             Strings strings = Strings.For(UiLocale(host));
+            Exception error;
+            string problem = OpenFor(state != null ? state.Project : null, state != null ? state.VerseRef : null, strings, null, out error);
+            if (problem != null) Report(strings, problem, error);
+        }
+
+        /// <summary>Opens (or brings to the front) the project's list, with the check checkId selected when given
+        /// (never run). The menu and External.Open (Publication Readiness) both come here. Null = opened, else the message.</summary>
+        internal string OpenFor(IProject project, IVerseRef reference, Strings strings, string checkId, out Exception error)
+        {
+            error = null;
             try
             {
-                IProject project = state != null ? state.Project : null;
-                if (project == null || project.IsResource)
-                {
-                    Report(strings, strings.OpenProjectFirst, null);
-                    return;
-                }
-                FollowReferences(state);
+                if (project == null || project.IsResource) return strings.OpenProjectFirst;
+                FollowReferences(reference);
 
                 if (cms == null && cmsProblem == null) cms = ParatextCms.Load(out cmsProblem);
-                if (cms == null)
-                {
-                    Report(strings, string.Format(strings.NotSupported, cmsProblem), null);
-                    return;
-                }
+                if (cms == null) return string.Format(strings.NotSupported, cmsProblem);
                 if (bundle == null) bundle = CheckBundle.FromPlugin();
 
                 string id = project.ID ?? project.ShortName;
@@ -111,8 +112,9 @@ namespace PhilsChecks
                 if (OpenWindows.TryGetValue(id, out open) && !open.IsDisposed)
                 {
                     if (open.WindowState == FormWindowState.Minimized) open.WindowState = FormWindowState.Normal;
+                    if (!string.IsNullOrEmpty(checkId)) open.SelectCheck(checkId);
                     open.Activate();
-                    return;
+                    return null;
                 }
                 var form = new ChecksForm(bundle, cms.ForProject(project, strings.Viewer(), () => lastBook), strings, project.ShortName);
                 OpenWindows[id] = form;
@@ -121,20 +123,22 @@ namespace PhilsChecks
                     OpenWindows.Remove(id);
                     form.Dispose();
                 };
+                if (!string.IsNullOrEmpty(checkId)) form.SelectCheck(checkId);
                 form.Show();
+                return null;
             }
             catch (Exception ex)
             {
-                Report(strings, string.Format(strings.Error, ex.Message), ex);
+                error = ex;
+                return string.Format(strings.Error, ex.Message);
             }
         }
 
         /// <summary>Takes the book of the window the command came from, and follows later moves.</summary>
-        private void FollowReferences(IParatextChildState state)
+        private void FollowReferences(IVerseRef r)
         {
             try
             {
-                IVerseRef r = state.VerseRef;
                 if (r != null && r.BookNum > 0) lastBook = r.BookNum;
                 if (!followingRefs && host != null)
                 {
@@ -170,6 +174,25 @@ namespace PhilsChecks
             }
             catch (Exception) { }
             return null;
+        }
+    }
+
+    /// <summary>For Publication Readiness (1.14): a double-click on a Phil's tools line there opens this list on the
+    /// project with that check selected (not run). Found by reflection by assembly and type name; keep the signature.</summary>
+    public static class External
+    {
+        /// <summary>arg = the check's id in the bundle (toc_examiner, find_titles...), or null. Null = opened, else why not.</summary>
+        public static string Open(IPluginHost host, IProject project, string locale, string arg)
+        {
+            var plugin = new PhilsChecksPlugin(host);
+            Exception error;
+            string problem = plugin.OpenFor(project, null, Strings.For(locale), arg, out error);
+            if (problem != null && host != null)
+            {
+                try { host.Log(plugin, problem + (error != null ? "\n" + error : "")); }
+                catch (Exception) { }
+            }
+            return problem;
         }
     }
 }

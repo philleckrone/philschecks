@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -15,7 +15,8 @@ namespace PhilsChecksTests
     ///   reflect [PARATEXT_DIR]     loads Paratext.exe (outside Paratext) and checks every member the
     ///                              plugin uses: each bundled .cms through CMSManager.CreateItem, the
     ///                              OK-button swap on PythonChecksForm, the runner's search paths
-    ///   form [--lang L] [--project NAME]   the window, with a fake runner that logs to PC_RUNLOG
+    ///   form [--lang L] [--project NAME] [--select ID]   the window, with a fake runner that logs to PC_RUNLOG;
+    ///        --select selects that check as Publication Readiness's double-click does (External.Open, 1.11)
     /// PC_ROOT replaces %LOCALAPPDATA%\PhilsChecks\checks, PC_SETTINGS the settings file.
     /// </summary>
     internal static class Program
@@ -255,10 +256,12 @@ namespace PhilsChecksTests
         {
             string locale = "en";
             string project = "PDT15";
+            string select = null;
             for (int i = 1; i + 1 < args.Length; i += 2)
             {
                 if (args[i] == "--lang") locale = args[i + 1];
                 else if (args[i] == "--project") project = args[i + 1];
+                else if (args[i] == "--select") select = args[i + 1];
             }
             Application.EnableVisualStyles();
             var form = new ChecksForm(Bundle(), new FakeRunner(), Strings.For(locale), project);
@@ -269,6 +272,7 @@ namespace PhilsChecksTests
                 form.StartPosition = FormStartPosition.Manual;
                 form.Location = new System.Drawing.Point(int.Parse(xy[0]), int.Parse(xy[1]));
             }
+            if (select != null && !form.SelectCheck(select)) Console.Error.WriteLine("not listed: " + select);
             Application.Run(form);
             return 0;
         }

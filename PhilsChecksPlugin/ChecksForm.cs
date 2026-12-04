@@ -165,6 +165,19 @@ namespace PhilsChecks
             ShowSelected();
         }
 
+        /// <summary>Selects the check with this bundle id (Publication Readiness, 1.11); false if it is not listed.</summary>
+        internal bool SelectCheck(string id)
+        {
+            int index = checks != null ? checks.FindIndex(c => c.Id == id) : -1;
+            if (index < 0 || index >= list.Items.Count) return false;
+            list.SelectedItems.Clear();
+            list.Items[index].Selected = true;
+            list.Items[index].Focused = true;
+            list.EnsureVisible(index);
+            ShowSelected();
+            return true;
+        }
+
         private CheckInfo Selected
         {
             get { return list.SelectedItems.Count > 0 ? (CheckInfo)list.SelectedItems[0].Tag : null; }

@@ -150,6 +150,25 @@ public static class PcWin {
       if (-not $p.HasExited) { $p.Kill() }
     }
   }
+
+  # 1.11: Publication Readiness opens the list with a check selected (External.Open -> ChecksForm.SelectCheck).
+  Remove-Item $env:PC_RUNLOG -ErrorAction SilentlyContinue
+  $p = Start-Process $exe -ArgumentList 'form', '--lang', 'en', '--select', 'toc_examiner' -PassThru
+  try {
+    $win = $null
+    for ($i = 0; $i -lt 50 -and -not $win; $i++) {
+      Start-Sleep -Milliseconds 200
+      $p.Refresh()
+      if ($p.MainWindowHandle -ne 0 -and $p.MainWindowTitle -like "$($titles['en']) *") { $win = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle) }
+    }
+    $run = $win.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $runs['en']))
+    [PcWin]::PostMessage([IntPtr]$run.Current.NativeWindowHandle, $BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+    for ($i = 0; $i -lt 25 -and -not (Test-Path $env:PC_RUNLOG); $i++) { Start-Sleep -Milliseconds 200 }
+    $log = if (Test-Path $env:PC_RUNLOG) { Get-Content $env:PC_RUNLOG } else { '' }
+    Check ($log -like 'RUN toc_examiner *') "--select toc_examiner selects that check (Run runs it): $log"
+  } finally {
+    if (-not $p.HasExited) { $p.Kill() }
+  }
 } finally {
   Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 }
