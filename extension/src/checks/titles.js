@@ -1,6 +1,6 @@
 // Report of Titles: a port of Project_Checker\ProjectChecker\Checks\TitlesCheck.cs
-// (CMS/find_titles/Find_Titles.py). Lists the \mt / \mt1-9 title of each canonical book (1-66),
-// optionally with \h, styled from the stylesheet; books with no \mt are reported as missing.
+// (CMS/find_titles/Find_Titles.py). Lists the \mt / \mt1-9 title of every book run (peripheral
+// books included), optionally with \h, styled from the stylesheet; books with no \mt say "No title".
 (function () {
   'use strict';
   var R = PC.re;
@@ -16,7 +16,7 @@
   }
 
   function inScope(n) {
-    return n >= 1 && n <= 66;
+    return n >= 1;
   }
 
   function collapseWs(s) {
@@ -44,9 +44,9 @@
     if (s.resolved) return;
     s.missingCount++;
     s.rows.push({ bookNum: bookNum, bookLabel: PC.usfm.bookCode(bookNum), mtCombined: null, mtSegments: null, hText: null });
-    var f = run.emitReportOnly(bookNum, 'missing', 'missing');
+    var f = run.emitReportOnly(bookNum, 'No title', 'missing');
     f.localize = function (L) {
-      return L.str('Rpt_titles_Missing');
+      return L.str('Rpt_titles_NoTitle');
     };
   }
 
@@ -84,8 +84,8 @@
     return d.rows.slice();
   }
 
-  function mtCell(d, r, missingHtml) {
-    if (r.mtCombined === null) return missingHtml;
+  function mtCell(d, r, noTitleHtml) {
+    if (r.mtCombined === null) return noTitleHtml;
     if (!r.mtSegments || r.mtSegments.length === 0) return esc(r.mtCombined);
     var parts = [];
     r.mtSegments.forEach(function (kv) {
@@ -187,7 +187,7 @@
             anchor = matches[i].index;
             break;
           }
-        label = 'missing';
+        label = 'No title';
       }
       var message = label;
       if (s.displayH) message = label + '  \\h ' + (h ? h : 'missing');
@@ -199,7 +199,7 @@
       var displayH = s.displayH;
       f.localize = function (L) {
         var miss = L.str('Rpt_titles_Missing');
-        var lbl = mtLabel(segs, miss);
+        var lbl = mtLabel(segs, L.str('Rpt_titles_NoTitle'));
         return displayH ? lbl + '  \\h ' + (hCopy ? hCopy : miss) : lbl;
       };
       f.context = mtCombined !== null ? mtCombined : '';
@@ -217,6 +217,7 @@
       var d = result.reportData;
       if (!d) return;
       var missing = '<span class="ti-missing">' + esc(L.str('Rpt_titles_Missing')) + '</span>';
+      var noTitle = '<span class="ti-missing">' + esc(L.str('Rpt_titles_NoTitle')) + '</span>';
       w.line('<p>' + esc(L.fmt('Rpt_titles_Summary', d.seenBooks.size, d.titleCount, d.missingCount)) + '</p>');
       if (d.rows.length === 0) {
         w.line('<p><i>' + esc(L.str('Rpt_titles_NoBooks')) + '</i></p>');
@@ -227,7 +228,7 @@
       w.line('<table class="ti-table"><tr><th>' + esc(L.str('Rpt_Book')) + '</th><th>\\mt</th>' + (d.displayH ? '<th>\\h</th>' : '') + '</tr>');
       orderedRows(d).forEach(function (r) {
         w.line(
-          '<tr><td>' + PC.report.refLink(r.bookLabel + ' 1:0', esc(r.bookLabel)) + '</td><td>' + mtCell(d, r, missing) + '</td>' +
+          '<tr><td>' + PC.report.refLink(r.bookLabel + ' 1:0', esc(r.bookLabel)) + '</td><td>' + mtCell(d, r, noTitle) + '</td>' +
             (d.displayH ? '<td>' + hCell(r, missing) + '</td>' : '') + '</tr>',
         );
       });
@@ -238,8 +239,9 @@
       var d = result.reportData;
       if (!d) return null;
       var missing = '<span class="missing">missing</span>';
+      var noTitle = '<span class="missing">No title</span>';
       var rows = orderedRows(d).map(function (r) {
-        var cells = [r.bookLabel, mtCell(d, r, missing)];
+        var cells = [r.bookLabel, mtCell(d, r, noTitle)];
         if (d.displayH) cells.push(hCell(r, missing));
         return cells;
       });

@@ -34,7 +34,7 @@ The checks include, among others:
 
 4. Click Run... (or double-click the check). Paratext's own check window opens, as in Paratext's checks menu: choose the books, set the options and click OK.
 
-5. The results appear as usual: in Paratext's list window, and for some checks also in an HTML report.
+5. The results appear as usual: in Paratext's list window, and for some checks also in an HTML report. The reports are saved in the project's shared\Reports folder, so the rest of the team sees them after Send/Receive.
 
 The "Kind" column says "Changes text" for checks that can change a project. Paratext then asks for the project to write into, and only runs the check if you may edit it.
 

@@ -85,7 +85,7 @@
 
     checkChapter: function (run, ch) {
       var d = run.state;
-      var bookLabel = ch.bookNum >= 1 && ch.bookNum <= 66 ? ch.bookCode : 'Book ' + ch.bookNum;
+      var bookLabel = ch.bookCode || 'Book ' + ch.bookNum;
       var cm = R.search(CHAPTER_RE, ch.text, 0);
       var chapterLabel = cm ? cm[1] : '?';
       var verses = R.findAll(VERSE_RE, ch.text).map(function (vm) {

@@ -190,7 +190,7 @@ foreach ($view in 'Registry64', 'Registry32') {
     if ($k -and $k.GetValue('Settings_Directory')) { $projectsDir = [string]$k.GetValue('Settings_Directory'); break }
 }
 if (-not $projectsDir) { throw 'the Paratext projects folder was not found in the registry' }
-$report = Join-Path (Join-Path $projectsDir $Project) 'CapitalAtVerseReport.html'
+$report = Join-Path (Join-Path $projectsDir $Project) 'shared\Reports\CapitalAtVerseReport.html'
 
 Add-Type -Path (Join-Path $repo 'Installer\tests\lvtext.cs')
 Add-Type @'
